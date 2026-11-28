@@ -1,0 +1,21 @@
+[package]
+name = "sigmaos-pipewire-studio"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "SigmaOS PipeWire-style audio graph: nodes, ports, links, routing policies"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+log = "0.4"
+env_logger = "0.10"
+clap = { version = "4.0", features = ["derive"] }
+
+[dev-dependencies]
+tempfile = "3.0"
+
+[[bin]]
+name = "sigma-pw"
+path = "src/main.rs"
