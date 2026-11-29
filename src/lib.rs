@@ -437,4 +437,12 @@ mod tests {
         assert_eq!(loaded.links.len(), 1);
         assert!(!path.with_extension("tmp").exists());
     }
+
+    #[test]
+    fn default_path_returns_xdg_path() {
+        let path = AudioGraph::default_path();
+        assert!(path.is_some());
+        let p = path.unwrap();
+        assert!(p.to_string_lossy().contains("audio-graph"));
+    }
 }
