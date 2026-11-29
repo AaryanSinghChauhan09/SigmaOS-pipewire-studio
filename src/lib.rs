@@ -445,4 +445,203 @@ mod tests {
         let p = path.unwrap();
         assert!(p.to_string_lossy().contains("audio-graph"));
     }
+
+    #[test]
+    fn empty_graph_operations() {
+        let mut g = AudioGraph::default();
+        assert!(g.inputs_of("nonexistent").is_empty());
+        assert!(g.outputs_of("nonexistent").is_empty());
+        assert_eq!(g.apply_policies(), 0);
+    }
+
+    #[test]
+    fn multiple_links_same_nodes() {
+        let mut g = AudioGraph::default();
+        // Add node with multiple ports
+        g.add_node(Node {
+            id: "src".into(),
+            kind: NodeKind::Stream,
+            name: "Source".into(),
+            ports: vec![
+                Port { name: "out1".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
+                Port { name: "out2".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
+            ],
+            active: true,
+        }).unwrap();
+        g.add_node(sink("sink", "Sink")).unwrap();
+        // Link from both output ports to same input
+        g.link("src", "out1", "sink", "playback").unwrap();
+        g.link("src", "out2", "sink", "playback").unwrap();
+        assert_eq!(g.links.len(), 2);
+        assert_eq!(g.outputs_of("src").len(), 2);
+    }
+
+    #[test]
+    fn unlink_nonexistent_link() {
+        let mut g = AudioGraph::default();
+        g.add_node(sink("spk", "Speakers")).unwrap();
+        assert!(matches!(g.unlink("spk", "playback", "spk", "playback"), Err(PwError::LinkNotFound)));
+    }
+
+    #[test]
+    fn glob_match_patterns() {
+        // Test glob matching behavior
+        assert!(glob_match("*", "anything"));
+        assert!(glob_match("", "anything"));
+        assert!(glob_match("music*", "music player"));
+        assert!(glob_match("music", "my music app")); // substring match
+        assert!(glob_match("spotify", "spotify"));
+        assert!(!glob_match("spotify", "youtube music"));
+    }
+
+    #[test]
+    fn policy_no_matching_stream() {
+        let mut g = AudioGraph::default();
+        g.add_node(sink("spk", "Speakers")).unwrap();
+        g.policies.push(Policy {
+            stream_match: "nonexistent*".into(),
+            sink_match: "spk".into(),
+        });
+        assert_eq!(g.apply_policies(), 0);
+    }
+
+    #[test]
+    fn policy_no_matching_sink() {
+        let mut g = AudioGraph::default();
+        g.add_node(source("music", "Music")).unwrap();
+        g.policies.push(Policy {
+            stream_match: "music".into(),
+            sink_match: "nonexistent*".into(),
+        });
+        assert_eq!(g.apply_policies(), 0);
+    }
+
+    #[test]
+    fn inactive_node_still_linkable() {
+        let mut g = AudioGraph::default();
+        g.add_node(Node {
+            id: "inactive".into(),
+            kind: NodeKind::Stream,
+            name: "Inactive".into(),
+            ports: vec![Port { name: "out".into(), dir: Dir::Out, format: "f32".into(), channels: 2 }],
+            active: false,
+        }).unwrap();
+        g.add_node(sink("spk", "Speakers")).unwrap();
+        // Inactive nodes can still be linked (active is metadata)
+        assert!(g.link("inactive", "out", "spk", "playback").is_ok());
+    }
+
+    #[test]
+    fn node_with_multiple_ports() {
+        let mut g = AudioGraph::default();
+        g.add_node(Node {
+            id: "multi".into(),
+            kind: NodeKind::Stream,
+            name: "MultiPort".into(),
+            ports: vec![
+                Port { name: "out1".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
+                Port { name: "out2".into(), dir: Dir::Out, format: "s16".into(), channels: 6 },
+                Port { name: "in1".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+            ],
+            active: true,
+        }).unwrap();
+        assert_eq!(g.nodes["multi"].ports.len(), 3);
+        // Can link from either output port
+        g.add_node(sink("sink", "Sink")).unwrap();
+        assert!(g.link("multi", "out1", "sink", "playback").is_ok());
+        assert!(g.link("multi", "out2", "sink", "playback").is_ok());
+    }
+
+    #[test]
+    fn link_key_uniqueness() {
+        let mut g = AudioGraph::default();
+        g.add_node(source("src", "Source")).unwrap();
+        g.add_node(sink("sink", "Sink")).unwrap();
+        g.link("src", "out", "sink", "playback").unwrap();
+        // Same endpoints -> duplicate error
+        assert!(matches!(
+            g.link("src", "out", "sink", "playback"),
+            Err(PwError::LinkExists(_, _))
+        ));
+        // Different port -> allowed
+        g.add_node(Node {
+            id: "sink2".into(),
+            kind: NodeKind::Sink,
+            name: "Sink2".into(),
+            ports: vec![
+                Port { name: "playback".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+                Port { name: "monitor".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+            ],
+            active: true,
+        }).unwrap();
+        assert!(g.link("src", "out", "sink2", "monitor").is_ok());
+    }
+
+    #[test]
+    fn save_load_empty_graph() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("empty.json");
+        let g = AudioGraph::default();
+        g.save(&path).unwrap();
+        let loaded = AudioGraph::load(&path).unwrap();
+        assert!(loaded.nodes.is_empty());
+        assert!(loaded.links.is_empty());
+        assert!(loaded.policies.is_empty());
+    }
+
+    #[test]
+    fn load_missing_file_returns_empty() {
+        let path = PathBuf::from("/nonexistent/path/graph.json");
+        let g = AudioGraph::load(&path).unwrap();
+        assert!(g.nodes.is_empty());
+    }
+
+    #[test]
+    fn load_corrupt_json_fails() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("corrupt.json");
+        std::fs::write(&path, "{ invalid json").unwrap();
+        assert!(matches!(AudioGraph::load(&path), Err(PwError::Json(_))));
+    }
+
+    #[test]
+    fn policies_multiple_matches() {
+        let mut g = AudioGraph::default();
+        // Add multiple sinks
+        g.add_node(sink("spk1", "Headphones")).unwrap();
+        g.add_node(sink("spk2", "Speakers")).unwrap();
+        g.add_node(source("music", "Music")).unwrap();
+        // Policy matches "head" - should only link to spk1
+        g.policies.push(Policy {
+            stream_match: "music".into(),
+            sink_match: "head".into(),
+        });
+        assert_eq!(g.apply_policies(), 1);
+        assert_eq!(g.links.len(), 1);
+        assert_eq!(g.links[0].to_node, "spk1");
+    }
+
+    #[test]
+    fn port_direction_validation() {
+        let mut g = AudioGraph::default();
+        // Node with both input and output ports
+        g.add_node(Node {
+            id: "bidirectional".into(),
+            kind: NodeKind::Stream,
+            name: "BiDir".into(),
+            ports: vec![
+                Port { name: "out".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
+                Port { name: "in".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+            ],
+            active: true,
+        }).unwrap();
+        g.add_node(sink("sink", "Sink")).unwrap();
+        // Can link out->in
+        assert!(g.link("bidirectional", "out", "sink", "playback").is_ok());
+        // Cannot link in->out (wrong direction)
+        assert!(matches!(
+            g.link("bidirectional", "in", "sink", "playback"),
+            Err(PwError::WrongDirection(..))
+        ));
+    }
 }
