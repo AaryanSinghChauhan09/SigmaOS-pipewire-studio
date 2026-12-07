@@ -463,11 +463,22 @@ mod tests {
             kind: NodeKind::Stream,
             name: "Source".into(),
             ports: vec![
-                Port { name: "out1".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
-                Port { name: "out2".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
+                Port {
+                    name: "out1".into(),
+                    dir: Dir::Out,
+                    format: "f32".into(),
+                    channels: 2,
+                },
+                Port {
+                    name: "out2".into(),
+                    dir: Dir::Out,
+                    format: "f32".into(),
+                    channels: 2,
+                },
             ],
             active: true,
-        }).unwrap();
+        })
+        .unwrap();
         g.add_node(sink("sink", "Sink")).unwrap();
         // Link from both output ports to same input
         g.link("src", "out1", "sink", "playback").unwrap();
@@ -480,7 +491,10 @@ mod tests {
     fn unlink_nonexistent_link() {
         let mut g = AudioGraph::default();
         g.add_node(sink("spk", "Speakers")).unwrap();
-        assert!(matches!(g.unlink("spk", "playback", "spk", "playback"), Err(PwError::LinkNotFound)));
+        assert!(matches!(
+            g.unlink("spk", "playback", "spk", "playback"),
+            Err(PwError::LinkNotFound)
+        ));
     }
 
     #[test]
@@ -523,9 +537,15 @@ mod tests {
             id: "inactive".into(),
             kind: NodeKind::Stream,
             name: "Inactive".into(),
-            ports: vec![Port { name: "out".into(), dir: Dir::Out, format: "f32".into(), channels: 2 }],
+            ports: vec![Port {
+                name: "out".into(),
+                dir: Dir::Out,
+                format: "f32".into(),
+                channels: 2,
+            }],
             active: false,
-        }).unwrap();
+        })
+        .unwrap();
         g.add_node(sink("spk", "Speakers")).unwrap();
         // Inactive nodes can still be linked (active is metadata)
         assert!(g.link("inactive", "out", "spk", "playback").is_ok());
@@ -539,12 +559,28 @@ mod tests {
             kind: NodeKind::Stream,
             name: "MultiPort".into(),
             ports: vec![
-                Port { name: "out1".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
-                Port { name: "out2".into(), dir: Dir::Out, format: "s16".into(), channels: 6 },
-                Port { name: "in1".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+                Port {
+                    name: "out1".into(),
+                    dir: Dir::Out,
+                    format: "f32".into(),
+                    channels: 2,
+                },
+                Port {
+                    name: "out2".into(),
+                    dir: Dir::Out,
+                    format: "s16".into(),
+                    channels: 6,
+                },
+                Port {
+                    name: "in1".into(),
+                    dir: Dir::Input,
+                    format: "f32".into(),
+                    channels: 2,
+                },
             ],
             active: true,
-        }).unwrap();
+        })
+        .unwrap();
         assert_eq!(g.nodes["multi"].ports.len(), 3);
         // Can link from either output port
         g.add_node(sink("sink", "Sink")).unwrap();
@@ -569,11 +605,22 @@ mod tests {
             kind: NodeKind::Sink,
             name: "Sink2".into(),
             ports: vec![
-                Port { name: "playback".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
-                Port { name: "monitor".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+                Port {
+                    name: "playback".into(),
+                    dir: Dir::Input,
+                    format: "f32".into(),
+                    channels: 2,
+                },
+                Port {
+                    name: "monitor".into(),
+                    dir: Dir::Input,
+                    format: "f32".into(),
+                    channels: 2,
+                },
             ],
             active: true,
-        }).unwrap();
+        })
+        .unwrap();
         assert!(g.link("src", "out", "sink2", "monitor").is_ok());
     }
 
@@ -630,11 +677,22 @@ mod tests {
             kind: NodeKind::Stream,
             name: "BiDir".into(),
             ports: vec![
-                Port { name: "out".into(), dir: Dir::Out, format: "f32".into(), channels: 2 },
-                Port { name: "in".into(), dir: Dir::Input, format: "f32".into(), channels: 2 },
+                Port {
+                    name: "out".into(),
+                    dir: Dir::Out,
+                    format: "f32".into(),
+                    channels: 2,
+                },
+                Port {
+                    name: "in".into(),
+                    dir: Dir::Input,
+                    format: "f32".into(),
+                    channels: 2,
+                },
             ],
             active: true,
-        }).unwrap();
+        })
+        .unwrap();
         g.add_node(sink("sink", "Sink")).unwrap();
         // Can link out->in
         assert!(g.link("bidirectional", "out", "sink", "playback").is_ok());
