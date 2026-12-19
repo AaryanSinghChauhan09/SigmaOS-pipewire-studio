@@ -1,6 +1,6 @@
 ---
 name: sigmaos-pipewire-studio-maintenance
-description: Maintain SigmaOS-pipewire-studio (sigmaos): Low-latency audio graph manager with nodes, ports, and routing policy.
+description: "Maintain SigmaOS-pipewire-studio (sigmaos): Low-latency audio graph manager with nodes, ports, and routing policy."
 ---
 
 # SigmaOS-pipewire-studio Maintenance & Parity Skill
