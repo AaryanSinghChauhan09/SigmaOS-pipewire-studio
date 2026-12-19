@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#![forbid(unsafe_code)]
 //! CLI `sigma-pw` — audio graph manager.
 
 use clap::{Parser, Subcommand};
