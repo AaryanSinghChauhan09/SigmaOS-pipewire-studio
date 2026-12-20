@@ -62,3 +62,16 @@ Architectural and reliability patterns inspired by mature open-source components
 1. Implement atomic, lockfile-guarded transactions with pre/post-transaction hooks and rollback snapshots (pacman/Nix pattern).
 2. Enforce cryptographic signature + SHA-256/BLAKE3 manifest verification across all build and install pipelines.
 3. Wire reproducible chroot/container builds and QEMU boot/install smoke tests into CI.
+
+## Debian-Edition Readiness
+
+SigmaOS ships two base tracks (Arch pacman / Debian trixie apt). Debian-track obligations for this component:
+
+- [ ] `.deb` packaging: lintian-clean build (component `build-deb.sh` or the
+      `SigmaOS-pkgs-deb` `trixie-sigmaos` overlay) with a
+      `dpkg-parsechangelog`-valid `debian/changelog`.
+- [ ] Debian-track semantics: match the reference tool's Debian behavior
+      (config paths, exit codes, systemd units). If consumed by the live
+      image, add it via `iso/debian-live` package lists or `includes.chroot`
+      and verify through the `debian-installer-e2e` / `debian-live-build`
+      gates rather than the Arch ISO path.
