@@ -1,6 +1,6 @@
 # SigmaOS-pipewire-studio
 
-SigmaOS -pipewire-studio component.
+Low-latency audio graph manager with nodes, ports, and routing policy.
 
 ## Overview
 
