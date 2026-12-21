@@ -4,7 +4,7 @@ Low-latency audio graph manager with nodes, ports, and routing policy.
 
 ## Overview
 
-`SigmaOS-pipewire-studio` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-pipewire-studio` — Low-latency audio graph manager with nodes, ports, and routing policy. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 
