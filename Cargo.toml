@@ -3,7 +3,7 @@ name = "sigmaos-pipewire-studio"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS PipeWire-style audio graph: nodes, ports, links, routing policies"
+description = "Low-latency audio graph manager with nodes, ports, and routing policy."
 
 [dependencies]
 serde = { version = "1.0", features = ["derive"] }
