@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "pipewire-studio"
+name = "SigmaOS-pipewire-studio"
 kind = "audio"
 version = "0.1.0"
 format = "source"
