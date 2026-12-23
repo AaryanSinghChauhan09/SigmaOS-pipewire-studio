@@ -8,6 +8,7 @@ kind = "audio"
 version = "0.1.0"
 format = "source"
 id = "sigmaos-pipewire-studio"
+language = "rust"
 license = "GPL-3.0-or-later"
 description = "Low-latency audio graph manager with nodes, ports, and routing policy."
 
